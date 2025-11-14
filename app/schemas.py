@@ -1,6 +1,5 @@
 from typing import Annotated, Optional, List
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, ConfigDict
-
 from annotated types import Ge, Le
 
 NameStr = Annotated[str, StringConstraints(min_length = 1, max_length= 100)]
