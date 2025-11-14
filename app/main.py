@@ -1,28 +1,21 @@
 # app/main.py
-from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.exc import IntegrityError
 
 from app.database import engine, SessionLocal
-from app.models import Base
+from app.models import Base, CustomerDB, OrderDB
 from app.schemas import (
     CustomerCreate,
     CustomerRead,
     CustomerUpdate, 
     OrderCreate,
     OrderRead
-)
-#from app.schemas import 
+) 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create tables on startup (dev/exam). Prefer Alembic in production.
-    Base.metadata.create_all(bind=engine)
-    yield
-
-app = FastAPI(lifespan=lifespan)
+app = FastAPI()
+Base.metadata.create_all(bind=engine)
 
 def get_db():
     db = SessionLocal()
@@ -46,13 +39,13 @@ def list_customers(db:Session = Depends(get_db)):
     stmt = select(CustomerDB).order_by(Customer.id)
     result = db.execute(stmt)
     customers = result.scalars().all()
-    reurn customers
+    return customers
 
 
 @app.get("/api/customers/{customer_id}", response_model=CustomerRead)
 def get_customer_by_id(customer_id:int, db:Session = Depends(get_db)):
     customer = db.get(CustomerDB, customer_id)
-    if not customer
+    if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     return customer
 
@@ -64,14 +57,14 @@ def add_customer(payload:CustomerCreate, db:Session = Depends(get_db)):
         db.commit()
         db.refresh(customer)
     except IntegrityError:
-        db rollback()
+        db.rollback()
         raise HTTPException(status_code=409, detail="Customer already exists")
     return customer
 
 @app.put("/api/customers/{customer_id}", response_model=CustomerRead)
 def update_customer(customer_id:int,payload:CustomerCreate, db:Session=Depends(get_db)):
     customer = db.get(CustomerDB, customer_id)
-    if not customer
+    if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
     for field_name, field_value in payload.model_dump().items():
@@ -81,14 +74,14 @@ def update_customer(customer_id:int,payload:CustomerCreate, db:Session=Depends(g
         db.commit()
         db.refresh(customer)
     except IntegrityError:
-        db rollback()
+        db.rollback()
         raise HTTPException(status_code=409, detail="Customer already exists")
     return customer
 
 @app.patch("/api/customers/{customer_id}", response_model=CustomerRead)
 def update_customer(customer_id:int,payload:CustomerUpdate, db:Session=Depends(get_db)):
     customer = db.get(CustomerDB, customer_id)
-    if not customer
+    if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
     updates = payload.model_dump(exclude_unset = True, exclude_none = True)
@@ -99,21 +92,9 @@ def update_customer(customer_id:int,payload:CustomerUpdate, db:Session=Depends(g
         db.commit()
         db.refresh(customer)
     except IntegrityError:
-        db rollback()
+        db.rollback()
         raise HTTPException(status_code=409, detail="Customer already exists")
     return customer
-
-@app.delete("/api/customers/{customer_id}", status_code = 204)
-def_delete_customer(customer_id:int, db:Session = Depends(get_db) )-> Response:
-    customer = db.get(CustomerDB, customer_id)
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-
-    db.delete(customer)
-    db.commit()
-    return Response(status_code = status.HTTP_204_NO_CONTENT)
-
-
 
 
 
@@ -123,13 +104,13 @@ def list_orders(db:Session = Depends(get_db)):
     stmt = select(OrderDB).order_by(Order.id)
     result = db.execute(stmt)
     orders = result.scalars().all()
-    reurn orders
+    return orders
 
 
 @app.get("/api/orders/{orders_id}", response_model=OrderRead)
 def get_order_by_id(order_id:int, db:Session = Depends(get_db)):
     order = db.get(OrderDB, order_id)
-    if not order
+    if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
 
@@ -141,6 +122,6 @@ def add_order(payload:OrderCreate, db:Session = Depends(get_db)):
         db.commit()
         db.refresh(order)
     except IntegrityError:
-        db rollback()
+        db.rollback()
         raise HTTPException(status_code=409, detail="Order already exists")
     return order

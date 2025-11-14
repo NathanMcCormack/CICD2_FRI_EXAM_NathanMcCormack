@@ -1,4 +1,4 @@
-from typing import Annotated, Optional
+from typing import Annotated, Optional, List
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, ConfigDict
 
 from annotated types import Ge, Le
