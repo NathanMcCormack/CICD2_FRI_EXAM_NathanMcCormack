@@ -17,6 +17,6 @@ class OrderDB(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     order_number: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="Cascade").nullable=False)
+    customer_id: Mapped[int] = mapped_column(ForeignKey=("customers.id", ondelete="cascade"), nullable=False)
     customer: Mapped["CustomerDB"] = relationship(back_populates="orders")
 

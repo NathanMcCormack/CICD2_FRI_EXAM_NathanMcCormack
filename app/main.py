@@ -96,8 +96,15 @@ def update_customer(customer_id:int,payload:CustomerUpdate, db:Session=Depends(g
         raise HTTPException(status_code=409, detail="Customer already exists")
     return customer
 
+@app.delete("/api/customers/{customer_id}", status_code = 204)
+def delete_customer(customer_id:int, db:Session = Depends(get_db))->Response:
+    customer = db.get(CustomerDB, customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
 
-
+    db.delete(customer)
+    db.commit()
+    return Response(status_code = status.HTTP_204_NO_CONTENT)
 
 @app.get("/api/orders", response_model=list[OrderRead])
 def list_orders(db:Session = Depends(get_db)):

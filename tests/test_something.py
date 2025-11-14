@@ -40,6 +40,14 @@ def test_customer_not_found(client):
     r.client.get("api/users/99999999")
     assert r.status_code == 404
 
-def test_dup_customer(client):
-     r = client.post("/api/customers", json = {"name":name. "email":email, "customer_since":customer_since})
-     
+def test_customer_bad_name(client, name = "", email = "test1@gmail.com", customer_since = 2008 ):
+    r = client.post("/api/customers", json = {"name":name. "email":email, "customer_since":customer_since})
+    assert r.status_code = 422
+
+def test_customer_bad_email(client, name = "Nathan", email = "test1", customer_since = 2008 ):
+    r = client.post("/api/customers", json = {"name":name. "email":email, "customer_since":customer_since})
+    assert r.status_code = 422
+
+def test_customer_bad_customer_since(client, name = "Nathan", email = "test1@gmail.com", customer_since = 1999):
+    r = client.post("/api/customers", json = {"name":name. "email":email, "customer_since":customer_since})
+    assert r.status_code = 422

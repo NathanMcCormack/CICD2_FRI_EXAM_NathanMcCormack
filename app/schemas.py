@@ -20,7 +20,7 @@ class CustomerRead(BaseModel):
     email: EmailStr
     customer_since: CustomerSinceInt
 
-class CustomerUpdate(BaseModel)
+class CustomerUpdate(BaseModel):
     name: Optional[str] = None
     email: Optional[str] = None
     customer_since: Optional[int] = None
