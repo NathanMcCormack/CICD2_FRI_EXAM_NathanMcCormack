@@ -4,4 +4,19 @@ from sqlalchemy import String, Integer, ForeignKey, UniqueConstraint
 class Base(DeclarativeBase):
     pass
 
+class CustomerDB(Base)
+    _tablename__ = "customers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    customer_since: Mapped[int] = mapped_column(Integer, nullable=False)
+    orders: Mapped[list["OrderDB"]] = relationship(back_populates="orders", cascade="all, delete-orphan")
+
+class OrderDB(Base)
+    _tablename__ = "orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_number: Mapped[int] = mapped_column(Integer,unique=True, nullable=False)
+    total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="Cascade").nullable=False)
+    customer: Mapped["CustomerDB"] = relationship(back_populates="orders")
 
