@@ -102,3 +102,45 @@ def update_customer(customer_id:int,payload:CustomerUpdate, db:Session=Depends(g
         db rollback()
         raise HTTPException(status_code=409, detail="Customer already exists")
     return customer
+
+@app.delete("/api/customers/{customer_id}", status_code = 204)
+def_delete_customer(customer_id:int, db:Session = Depends(get_db) )-> Response:
+    customer = db.get(CustomerDB, customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    db.delete(customer)
+    db.commit()
+    return Response(status_code = status.HTTP_204_NO_CONTENT)
+
+
+
+
+
+
+@app.get("/api/orders", response_model=list[OrderRead])
+def list_orders(db:Session = Depends(get_db)):
+    stmt = select(OrderDB).order_by(Order.id)
+    result = db.execute(stmt)
+    orders = result.scalars().all()
+    reurn orders
+
+
+@app.get("/api/orders/{orders_id}", response_model=OrderRead)
+def get_order_by_id(order_id:int, db:Session = Depends(get_db)):
+    order = db.get(OrderDB, order_id)
+    if not order
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+@app.post("/api/orders", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
+def add_order(payload:OrderCreate, db:Session = Depends(get_db)):
+    order = OrderDB(**payload.model_dump)
+    db.add(order)
+    try:
+        db.commit()
+        db.refresh(order)
+    except IntegrityError:
+        db rollback()
+        raise HTTPException(status_code=409, detail="Order already exists")
+    return order
