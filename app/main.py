@@ -1,16 +1,19 @@
 # app/main.py
-from typing import Optional
-
 from contextlib import asynccontextmanager
-from typing import List, Optional
-from fastapi import FastAPI, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from fastapi import FastAPI, Depends, HTTPException, status, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.database import engine, SessionLocal
 from app.models import Base
+from app.schemas import (
+    CustomerCreate,
+    CustomerRead,
+    CustomerUpdate, 
+    OrderCreate,
+    OrderRead
+)
 #from app.schemas import 
 
 @asynccontextmanager
@@ -38,3 +41,64 @@ def get_db():
 def health():
     return {"status": "ok"}
 
+@app.get("/api/customers", response_model=list[CustomerRead])
+def list_customers(db:Session = Depends(get_db)):
+    stmt = select(CustomerDB).order_by(Customer.id)
+    result = db.execute(stmt)
+    customers = result.scalars().all()
+    reurn customers
+
+
+@app.get("/api/customers/{customer_id}", response_model=CustomerRead)
+def get_customer_by_id(customer_id:int, db:Session = Depends(get_db)):
+    customer = db.get(CustomerDB, customer_id)
+    if not customer
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return customer
+
+@app.post("/api/customers", response_model=CustomerRead, status_code=status.HTTP_201_CREATED)
+def add_customer(payload:CustomerCreate, db:Session = Depends(get_db)):
+    customer = CustomerDB(**payload.model_dump)
+    db.add(customer)
+    try:
+        db.commit()
+        db.refresh(customer)
+    except IntegrityError:
+        db rollback()
+        raise HTTPException(status_code=409, detail="Customer already exists")
+    return customer
+
+@app.put("/api/customers/{customer_id}", response_model=CustomerRead)
+def update_customer(customer_id:int,payload:CustomerCreate, db:Session=Depends(get_db)):
+    customer = db.get(CustomerDB, customer_id)
+    if not customer
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    for field_name, field_value in payload.model_dump().items():
+        setattr(customer, field_name, field_value)
+
+    try:
+        db.commit()
+        db.refresh(customer)
+    except IntegrityError:
+        db rollback()
+        raise HTTPException(status_code=409, detail="Customer already exists")
+    return customer
+
+@app.patch("/api/customers/{customer_id}", response_model=CustomerRead)
+def update_customer(customer_id:int,payload:CustomerUpdate, db:Session=Depends(get_db)):
+    customer = db.get(CustomerDB, customer_id)
+    if not customer
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    updates = payload.model_dump(exclude_unset = True, exclude_none = True)
+    for field_name, field_value in updates.items():
+        setattr(customer, field_name, field_value)
+
+    try:
+        db.commit()
+        db.refresh(customer)
+    except IntegrityError:
+        db rollback()
+        raise HTTPException(status_code=409, detail="Customer already exists")
+    return customer
